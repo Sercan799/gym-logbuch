@@ -1,12 +1,22 @@
 # Gym Logbuch
 
-Trainings-Tracker fürs Handy (Push / Pull / Beine im Wechsel), läuft als Web-App über GitHub Pages.
+Trainings- und Ernährungs-Tracker fürs Handy, läuft als Web-App (PWA) über GitHub Pages.
 
-- Nächstes Training wird automatisch aus der Rotation vorgeschlagen
-- Sätze mit Gewicht / Körpergewicht und Wiederholungen eintragen, Stoppuhr pro Training
-- Kalender und Monatsauswertung (Volumen pro Woche und pro Übung)
-- Funktioniert offline, Daten bleiben auf dem Handy (Backup als JSON-Datei im Plan-Tab)
+- Rotation Push / Pull / Beine; eigene Trainingsarten mit Farbe, wahlweise in der Rotation
+- Übungskatalog: Übungen umbenennen, im Training tauschen (nur für dieses Training), Körpergewicht/Zusatzgewicht, Kurzhantel (Volumen ×2)
+- Stoppuhr, Kalender, Monatsauswertung (Volumen pro Woche und Übung)
+- Ernährung: kcal + Makros mit Tageszielen, Produktsuche über Open Food Facts, Favoriten
+- Offline-first: alles wird lokal gespeichert und nach Anmeldung (E-Mail-Code) mit Supabase synchronisiert
+
+## Aufbau
+
+- `index.html` – Layout und Styles
+- `app.js` – App-Logik, Sync-Warteschlange (Outbox) für Supabase
+- `sw.js` – Offline-Cache
+- `vendor/` – supabase-js (lokal eingebunden, damit die App offline startet)
+
+Supabase-Tabellen: `app_state`, `workouts`, `workout_sets`, `food_entries` (alle mit Row Level Security), Views `v_weekly_volume`, `v_daily_nutrition`.
 
 ## Update einspielen
 
-Nach Änderungen an `index.html` in `sw.js` die `VERSION` erhöhen (z. B. `v2`), sonst behalten Handys die alte Version im Cache.
+Nach Änderungen an `index.html` / `app.js` in `sw.js` die `VERSION` erhöhen, sonst behalten Handys die alte Version im Cache.
