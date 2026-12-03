@@ -127,6 +127,12 @@ textarea{padding:10px;min-height:110px;font-family:ui-monospace,monospace;font-s
 .mm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;font-size:12px;color:var(--mute)}.mm .bar{display:block;height:5px}
 .emo{width:44px;height:44px;border-radius:50%;padding:0;font-size:22px;background:color-mix(in srgb,var(--c) 18%,transparent);border:2px solid var(--c)}
 .emogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0}.emogrid button{font-size:22px;padding:0}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border-radius:16px;min-height:120px;text-align:left;background:color-mix(in srgb,var(--c) 12%,var(--card));border:2px solid color-mix(in srgb,var(--c) 55%,transparent);position:relative}
+.tile .te{font-size:30px;line-height:1;margin-bottom:6px}.tile b{font:600 22px/1.1 "Barlow Condensed",sans-serif}
+.tile .tr{position:absolute;top:10px;right:10px;font-size:11px;font-weight:600;color:var(--c);background:var(--card);border-radius:10px;padding:2px 8px}
+.tile.add{--c:var(--mute);border-style:dashed;background:none;justify-content:center;align-items:center;text-align:center}
+.emo.big{width:56px;height:56px;font-size:28px;flex:none}
 @media (prefers-reduced-motion:no-preference){.plate.big{animation:pop .5s ease-out}@keyframes pop{from{transform:scale(.7) rotate(-40deg)}}}
 </style>
 </head>
@@ -136,6 +142,6 @@ textarea{padding:10px;min-height:110px;font-family:ui-monospace,monospace;font-s
 <button data-tab="heute">Heute</button><button data-tab="essen">Essen</button><button data-tab="stats">Auswertung</button>
 </nav>
 <script src="vendor/supabase-2.119.0.js"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

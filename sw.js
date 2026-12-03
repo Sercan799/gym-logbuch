@@ -1,8 +1,8 @@
 // Offline-Cache für das Gym Logbuch.
 // Bei jeder Änderung an index.html/app.js die Versionsnummer erhöhen.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = 'gymlog-' + VERSION;
-const SHELL = ['./', './index.html', './app.js?v=5', './vendor/supabase-2.119.0.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const SHELL = ['./', './index.html', './app.js?v=6', './vendor/supabase-2.119.0.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -463,22 +463,29 @@ function editExForm(id) {
   <label class="chkl"><input type="checkbox" name="bw" ${c.bw ? 'checked' : ''}> Körpergewicht (Feld = Zusatzgewicht)</label><label class="chkl"><input type="checkbox" name="db" ${c.db ? 'checked' : ''}> Kurzhantel (Gewicht pro Hantel, Volumen ×2)</label>
   <p class="sub">Der neue Name gilt überall, auch im Verlauf.</p><div class="btns"><button type="button" data-act="cancelEdit">Abbrechen</button><button type="submit" class="pri sm">Speichern</button></div></form>`;
 }
+function typeEditor(t) {
+  const w = W(t), custom = !['push', 'pull', 'beine'].includes(t);
+  let h = `<div class="top"><button class="ghost" data-act="backTypes" style="padding:0;min-height:36px">‹ Alle Trainings</button></div>
+  <h1 class="inline" style="gap:12px"><button class="emo big" data-act="emoji" data-t="${esc(t)}" style="${cv(t)}" aria-label="Emoji für ${esc(w.name)} ändern">${esc(tEmoji(t))}</button>${esc(w.name)}</h1>`;
+  if (ui.emoji === t) h += `<div class="modal"><b>Emoji wählen</b><div class="emogrid">${EMOJIS.map(e => `<button data-act="setEmoji" data-t="${esc(t)}" data-e="${e}">${e}</button>`).join('')}</div><form class="form two" data-form="emoji" data-t="${esc(t)}"><input name="e" maxlength="8" placeholder="Eigenes Emoji eintippen" aria-label="Eigenes Emoji"><button type="submit">Übernehmen</button></form></div>`;
+  h += `<form class="form" data-form="typeMeta" data-t="${esc(t)}"><div class="two"><input name="n" value="${esc(w.name)}" required aria-label="Name des Trainings"><button type="submit">Speichern</button></div><div class="swatches">${COLORS.map(([n, c]) => `<label style="--c:${c}" title="${n}"><input type="radio" name="c" value="${c}" ${w.color === c ? 'checked' : ''} aria-label="${n}"></label>`).join('')}</div></form>
+  <label class="chkl" style="margin-top:8px"><input type="checkbox" data-act="inRot" data-t="${esc(t)}" ${w.inRot ? 'checked' : ''}> In der Rotation</label>`;
+  w.groups.forEach((g, gi) => {
+    h += `<div class="grp">${esc(g.name)}</div>` + g.ex.map((e, xi) => {
+      const c = cat(e.id) || { name: '?' };
+      return `<div class="row"><span><button class="edit-name" data-act="editEx" data-id="${esc(e.id)}">${esc(c.name)}</button>${c.bw ? ' <span class="sub">· KG</span>' : ''}${c.db ? ' <span class="sub">· KH ×2</span>' : ''}</span><span style="display:flex;gap:4px;align-items:center"><span class="step" style="width:108px"><button data-act="ps" data-t="${esc(t)}" data-g="${gi}" data-x="${xi}" data-d="-1" aria-label="Weniger Sätze">−</button><input readonly value="${e.sets}" aria-label="Sätze"><span class="unit">S.</span><button data-act="ps" data-t="${esc(t)}" data-g="${gi}" data-x="${xi}" data-d="1" aria-label="Mehr Sätze">+</button></span><button class="ghost danger" data-act="delEx" data-t="${esc(t)}" data-g="${gi}" data-x="${xi}" aria-label="${esc(c.name)} aus ${esc(w.name)} entfernen">${ui.del === t + gi + ':' + xi ? 'Sicher?' : '✕'}</button></span></div>${ui.editEx === e.id ? editExForm(e.id) : ''}`;
+    }).join('');
+  });
+  if (!w.groups.length) h += `<p class="sub" style="margin-top:12px">Noch keine Übungen.</p>`;
+  h += ui.addEx === t && !S.active ? addExForm(t) : `<p><button data-act="addEx" data-t="${esc(t)}" style="width:100%">+ Übung hinzufügen</button></p>`;
+  if (custom) h += `<p style="text-align:center"><button class="ghost danger" data-act="delType" data-t="${esc(t)}">${ui.del === 'type:' + t ? 'Training wirklich löschen?' : 'Training löschen'}</button></p>`;
+  return h;
+}
 function viewPlan() {
-  let h = `<div class="top"><button class="ghost" data-act="goHeute" style="padding:0;min-height:36px">‹ Zurück</button></div><h1>Einstellungen</h1><h2>Plan</h2><p class="sub">Rotation – die App schlägt immer das nächste Training nach dem zuletzt erledigten vor. Nach zwei Trainingstagen am Stück empfiehlt sie einen Ruhetag.</p>${plates(nextPos())}`;
-  for (const t of types()) {
-    const w = W(t), custom = !['push', 'pull', 'beine'].includes(t);
-    h += `<h2 class="inline"><button class="emo" data-act="emoji" data-t="${esc(t)}" style="${cv(t)}" aria-label="Emoji für ${esc(w.name)} ändern">${esc(tEmoji(t))}</button> ${esc(w.name)}</h2>${ui.emoji === t ? `<div class="modal"><b>Emoji für ${esc(w.name)}</b><div class="emogrid">${EMOJIS.map(e => `<button data-act="setEmoji" data-t="${esc(t)}" data-e="${e}">${e}</button>`).join('')}</div><form class="form two" data-form="emoji" data-t="${esc(t)}"><input name="e" maxlength="8" placeholder="Eigenes Emoji eintippen" aria-label="Eigenes Emoji"><button type="submit">Übernehmen</button></form></div>` : ''}<label class="chkl"><input type="checkbox" data-act="inRot" data-t="${esc(t)}" ${w.inRot ? 'checked' : ''}> In der Rotation</label>`;
-    w.groups.forEach((g, gi) => {
-      h += `<div class="grp">${esc(g.name)}</div>` + g.ex.map((e, xi) => {
-        const c = cat(e.id) || { name: '?' };
-        return `<div class="row"><span><button class="edit-name" data-act="editEx" data-id="${esc(e.id)}">${esc(c.name)}</button>${c.bw ? ' <span class="sub">· KG</span>' : ''}${c.db ? ' <span class="sub">· KH ×2</span>' : ''}</span><span style="display:flex;gap:4px;align-items:center"><span class="step" style="width:108px"><button data-act="ps" data-t="${esc(t)}" data-g="${gi}" data-x="${xi}" data-d="-1" aria-label="Weniger Sätze">−</button><input readonly value="${e.sets}" aria-label="Sätze"><span class="unit">S.</span><button data-act="ps" data-t="${esc(t)}" data-g="${gi}" data-x="${xi}" data-d="1" aria-label="Mehr Sätze">+</button></span><button class="ghost danger" data-act="delEx" data-t="${esc(t)}" data-g="${gi}" data-x="${xi}" aria-label="${esc(c.name)} aus ${esc(w.name)} entfernen">${ui.del === t + gi + ':' + xi ? 'Sicher?' : '✕'}</button></span></div>${ui.editEx === e.id ? editExForm(e.id) : ''}`;
-      }).join('');
-    });
-    if (!w.groups.length) h += `<p class="sub">Noch keine Übungen.</p>`;
-    h += ui.addEx === t && !S.active ? addExForm(t) : `<p class="inline"><button data-act="addEx" data-t="${esc(t)}">+ Übung</button>${custom ? `<button class="ghost danger" data-act="delType" data-t="${esc(t)}">${ui.del === 'type:' + t ? 'Training wirklich löschen?' : 'Training löschen'}</button>` : ''}</p>`;
-  }
-  h += ui.newType ? `<form class="modal form" data-form="newType"><b>Neues Training</b><input name="n" placeholder="Name, z. B. Calisthenics" required aria-label="Name"><div class="two"><span class="sub" style="align-self:center">Emoji (optional)</span><input name="em" maxlength="8" placeholder="⭐" aria-label="Emoji"></div><span class="sub">Farbe</span><div class="swatches">${COLORS.map(([n, c], i) => `<label style="--c:${c}" title="${n}"><input type="radio" name="c" value="${c}" ${i === 3 ? 'checked' : ''} aria-label="${n}"></label>`).join('')}</div><label class="chkl"><input type="checkbox" name="rot"> In die Rotation aufnehmen</label><p class="sub">Ohne Rotation startest du es über „Anderes Training wählen“.</p><div class="btns"><button type="button" data-act="cancelType">Abbrechen</button><button type="submit" class="pri sm">Anlegen</button></div></form>`
-    : `<p><button data-act="newType" style="width:100%">+ Neues Training anlegen</button></p>`;
+  if (ui.editType && W(ui.editType)) return typeEditor(ui.editType);
+  let h = `<div class="top"><button class="ghost" data-act="goHeute" style="padding:0;min-height:36px">‹ Zurück</button></div><h1>Einstellungen</h1><h2>Trainings</h2><p class="sub">Antippen zum Bearbeiten. Die Rotation schlägt immer das nächste Training nach dem zuletzt erledigten vor.</p>${plates(nextPos())}`;
+  h += `<div class="tiles">${types().map(t => `<button class="tile" data-act="openType" data-t="${esc(t)}" style="${cv(t)}"><span class="te">${esc(tEmoji(t))}</span><b>${esc(tName(t))}</b><span class="sub">${allEx(t).length} Übungen</span><span class="tr">${W(t).inRot ? 'In Rotation' : 'Extra'}</span></button>`).join('')}<button class="tile add" data-act="newType"><span class="te">＋</span><b>Neues Training</b></button></div>`;
+  if (ui.newType) h += `<form class="modal form" data-form="newType"><b>Neues Training</b><input name="n" placeholder="Name, z. B. Calisthenics" required aria-label="Name"><div class="two"><span class="sub" style="align-self:center">Emoji (optional)</span><input name="em" maxlength="8" placeholder="⭐" aria-label="Emoji"></div><span class="sub">Farbe</span><div class="swatches">${COLORS.map(([n, c], i) => `<label style="--c:${c}" title="${n}"><input type="radio" name="c" value="${c}" ${i === 3 ? 'checked' : ''} aria-label="${n}"></label>`).join('')}</div><label class="chkl"><input type="checkbox" name="rot"> In die Rotation aufnehmen</label><p class="sub">Ohne Rotation startest du es über „Anderes Training wählen“.</p><div class="btns"><button type="button" data-act="cancelType">Abbrechen</button><button type="submit" class="pri sm">Anlegen</button></div></form>`;
 
   const unused = Object.values(S.catalog).filter(c => !inPlan(c.id)).sort((a, b) => a.name.localeCompare(b.name));
   if (unused.length) h += `<h2>Weitere Übungen im Katalog</h2><p class="sub">Nicht im Plan, aber zum Tauschen im Training verfügbar.</p>` + unused.map(c => `<div class="row"><button class="edit-name" data-act="editEx" data-id="${esc(c.id)}">${esc(c.name)}</button><span class="r">${esc(c.group || '')}</span></div>${ui.editEx === c.id ? editExForm(c.id) : ''}`).join('');
@@ -514,7 +521,7 @@ function render() {
   clearInterval(tmI); if (S.active && tab === 'heute') tmI = setInterval(() => { const e = $('#tm'); if (e) e.textContent = clock((Date.now() - S.active.start) / 1000); }, 1000);
 }
 function rerender() { const y = sc().scrollTop; render(); scrollTop(y); }
-function go(t) { tab = t; Object.assign(ui, { addEx: null, del: null, imp: false, msg: '', editEx: null, swap: null, newType: false, emoji: null, showEx: false, pickOther: false }); history.replaceState(null, '', '#' + t); render(); scrollTop(0); }
+function go(t) { tab = t; Object.assign(ui, { addEx: null, del: null, imp: false, msg: '', editEx: null, swap: null, newType: false, emoji: null, showEx: false, pickOther: false, editType: null }); history.replaceState(null, '', '#' + t); render(); scrollTop(0); }
 
 function buildSets(exId, n) {
   const c = cat(exId) || {}, l = lastSets(exId);
@@ -584,10 +591,12 @@ document.addEventListener('click', async ev => {
     case 'delEx': { const key = t + b.dataset.g + ':' + b.dataset.x; if (ui.del === key) { const g = W(t).groups[+b.dataset.g]; g.ex.splice(+b.dataset.x, 1); W(t).groups = W(t).groups.filter(x => x.ex.length); ui.del = null; touchState(); persist(); } else ui.del = key; break; }
     case 'editEx': ui.editEx = ui.editEx === b.dataset.id ? null : b.dataset.id; break;
     case 'cancelEdit': ui.editEx = null; break;
-    case 'newType': ui.newType = true; break;
+    case 'newType': ui.newType = !ui.newType; break;
+    case 'openType': ui.editType = t; ui.addEx = null; ui.editEx = null; ui.emoji = null; scrollTop(0); break;
+    case 'backTypes': ui.editType = null; ui.addEx = null; ui.editEx = null; ui.emoji = null; render(); scrollTop(0); return;
     case 'cancelType': ui.newType = false; break;
     case 'delType': if (S.active && S.active.type === t) { ui.msg = ''; ui.del = null; break; }
-      if (ui.del === 'type:' + t) { delete S.plan.w[t]; rebuildOrder(); ui.del = null; touchState(); persist(); } else ui.del = 'type:' + t; break;
+      if (ui.del === 'type:' + t) { delete S.plan.w[t]; rebuildOrder(); ui.del = null; ui.editType = null; touchState(); persist(); } else ui.del = 'type:' + t; break;
     case 'dl': try { downloadBackup(); ui.msg = 'Backup-Datei erstellt.'; } catch (e) { ui.msg = 'Download nicht möglich – nutze „als Text kopieren“.'; } break;
     case 'exp': try { await navigator.clipboard.writeText(JSON.stringify(S)); S.lastBackup = Date.now(); persist(); ui.msg = 'Backup in die Zwischenablage kopiert.'; } catch (e) { ui.msg = 'Kopieren nicht möglich.'; } break;
     case 'imp': ui.imp = !ui.imp; break;
@@ -624,6 +633,7 @@ document.addEventListener('click', async ev => {
 document.addEventListener('change', ev => {
   const i = ev.target;
   if (i.dataset.act === 'inRot') { const t = i.dataset.t; W(t).inRot = i.checked; rebuildOrder(); touchState(); persist(); rerender(); return; }
+  if (i.name === 'c' && i.closest('form[data-form=typeMeta]')) { const t = i.closest('form').dataset.t; W(t).color = i.value; touchState(); persist(); rerender(); return; }
   if (i.dataset.f && S.active) { const s = S.active.entries[+i.dataset.e].sets[+i.dataset.s]; const v = num(i.value); s[i.dataset.f] = v >= 0 ? v : 0; persist(); }
 });
 document.addEventListener('input', ev => {
@@ -646,7 +656,9 @@ document.addEventListener('submit', async ev => {
     S.catalog[id] = { id, name, group: e.group || '', bw: false, db: false }; e.swappedFrom = e.swappedFrom || e.exId; e.exId = id; e.name = name; e.sets = buildSets(id, e.sets.length); ui.swap = null; touchState(); persist();
   } else if (kind === 'newType') {
     const name = val('n'); if (!name) return; const k = 'c' + uid();
-    S.plan.w[k] = { name, emoji: val('em') || '⭐', color: val('c') || '#2e9e5b', inRot: !!fd.get('rot'), groups: [] }; rebuildOrder(); ui.newType = false; ui.addEx = k; touchState(); persist();
+    S.plan.w[k] = { name, emoji: val('em') || '⭐', color: val('c') || '#2e9e5b', inRot: !!fd.get('rot'), groups: [] }; rebuildOrder(); ui.newType = false; ui.editType = k; ui.addEx = k; touchState(); persist();
+  } else if (kind === 'typeMeta') {
+    const w = W(f.dataset.t); w.name = val('n') || w.name; w.color = val('c') || w.color; touchState(); persist();
   } else if (kind === 'emoji') {
     const e = val('e'); if (e) { W(f.dataset.t).emoji = e; ui.emoji = null; touchState(); persist(); }
   } else if (kind === 'bw') {
