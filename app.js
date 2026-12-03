@@ -7,6 +7,8 @@ const KEY = 'gymlog-v1';
 const TABS = ['heute', 'essen', 'kalender', 'stats', 'plan'];
 
 const $ = s => document.querySelector(s);
+const sc = () => document.getElementById('sc');
+const scrollTop = y => { const e = sc(); if (e) e.scrollTop = y; };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
 const pad = n => String(n).padStart(2, '0');
@@ -440,8 +442,8 @@ function render() {
   document.querySelectorAll('#tabs button').forEach(b => { if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   clearInterval(tmI); if (S.active && tab === 'heute') tmI = setInterval(() => { const e = $('#tm'); if (e) e.textContent = clock((Date.now() - S.active.start) / 1000); }, 1000);
 }
-function rerender() { const y = scrollY; render(); scrollTo(0, y); }
-function go(t) { tab = t; Object.assign(ui, { addEx: null, del: null, imp: false, msg: '', editEx: null, swap: null, newType: false }); history.replaceState(null, '', '#' + t); render(); scrollTo(0, 0); }
+function rerender() { const y = sc().scrollTop; render(); scrollTop(y); }
+function go(t) { tab = t; Object.assign(ui, { addEx: null, del: null, imp: false, msg: '', editEx: null, swap: null, newType: false }); history.replaceState(null, '', '#' + t); render(); scrollTop(0); }
 
 function buildSets(exId, n) {
   const c = cat(exId) || {}, l = lastSets(exId);
@@ -449,14 +451,14 @@ function buildSets(exId, n) {
 }
 function startTraining(t, pos) {
   S.active = { pos, type: t, start: Date.now(), entries: allEx(t).map(e => ({ exId: e.id, name: e.name, group: e.group, sets: buildSets(e.id, e.sets) })) };
-  ui.pickOther = false; ui.force = false; persist(); tab = 'heute'; render(); scrollTo(0, 0);
+  ui.pickOther = false; ui.force = false; persist(); tab = 'heute'; render(); scrollTop(0);
 }
 function finish() {
   const A = S.active, end = Date.now();
   const entries = A.entries.map(e => ({ exId: e.exId, name: exName(e.exId, e.name), group: e.group, sets: e.sets.filter(s => s.done).map(s => ({ w: +s.w || 0, r: +s.r || 0, bw: !!s.bw, db: !!s.db, ...(s.bw ? { bwk: S.settings.bw || 0 } : {}) })) })).filter(e => e.sets.length);
   const s = { id: uid(), type: A.type, typeName: tName(A.type), pos: A.pos, date: ymd(new Date(A.start)), start: A.start, end, dur: Math.round((end - A.start) / 1000), entries };
   S.sessions.push(s); if (A.pos >= 0 && S.plan.order[A.pos] === A.type) { S.lastPos = A.pos; touchState(); }
-  S.active = null; ui.confirmEnd = false; queue({ t: 'upW', id: s.id }); persist(); render(); scrollTo(0, 0);
+  S.active = null; ui.confirmEnd = false; queue({ t: 'upW', id: s.id }); persist(); render(); scrollTop(0);
 }
 function setFlag(exId, key, on) {
   const c = cat(exId); if (c) { c[key] = on; if (on) c[key === 'bw' ? 'db' : 'bw'] = false; touchState(); }
