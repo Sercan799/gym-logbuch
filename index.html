@@ -45,8 +45,7 @@ input,select,textarea{min-height:44px;border-radius:10px;border:1px solid var(--
 input[type=checkbox],input[type=radio]{width:22px;min-height:22px;margin:0;accent-color:var(--ink)}
 textarea{padding:10px;min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
 .rot{display:flex;gap:8px;align-items:center;margin:16px 0 4px;flex-wrap:wrap}
-.plate{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 14px "Barlow Condensed",sans-serif;color:#fff;position:relative;flex:none;border:5px solid color-mix(in srgb,var(--c) 70%,#000);background:var(--c)}
-.plate::after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--bg)}
+.plate{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;color:#fff;position:relative;flex:none;border:5px solid color-mix(in srgb,var(--c) 70%,#000);background:var(--c)}
 .plate.big{width:62px;height:62px;border-width:7px}.plate.dim{opacity:.28}
 .grp{font-size:12px;color:var(--mute);margin:16px 0 4px;font-weight:600}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -108,15 +107,35 @@ textarea{padding:10px;min-height:110px;font-family:ui-monospace,monospace;font-s
 .fe .k{font:600 18px "Barlow Condensed",sans-serif;white-space:nowrap}
 .inline{display:flex;gap:8px;align-items:center}
 .edit-name{background:none;border:0;padding:0;min-height:0;text-align:left;font:inherit;text-decoration:underline dotted var(--mute);text-underline-offset:3px}
+
+.gear{min-height:40px;width:40px;padding:0;font-size:22px;border-radius:50%;background:var(--panel);border:0;color:var(--ink)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:10px 0 4px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:4px 0;min-height:0}
+.wl{font-size:12px;color:var(--mute)}.wd.today .wl{color:var(--ink);font-weight:600}
+.pl{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;position:relative;background:var(--panel);border:2px solid transparent}
+.pl.done{background:var(--c);border:4px solid color-mix(in srgb,var(--c) 65%,#000)}
+.pl.plan{background:color-mix(in srgb,var(--c) 14%,transparent);border:2px solid var(--c)}
+.pl.rest{background:var(--panel)}
+.wd.today .pl{outline:2px solid var(--ink);outline-offset:2px}
+.cnt{position:absolute;top:-6px;right:-6px;background:var(--ink);color:var(--bg);font:600 11px Inter,sans-serif;border-radius:9px;min-width:18px;height:18px;display:grid;place-items:center;font-style:normal}
+.hero{border-radius:16px;padding:16px;margin:14px 0 0}
+.hero p{margin:2px 0;font-size:15px}.hero .k{font-size:13px;opacity:.85}.hero .n{font:600 34px/1.05 "Barlow Condensed",sans-serif;margin:2px 0 6px}
+.hbtn{width:100%;margin-top:12px;border:0;font-weight:600;font-size:17px;min-height:52px}
+.fcard{display:flex;gap:14px;align-items:center;width:100%;margin-top:12px;padding:12px;border-radius:14px;text-align:left;min-height:0}
+.ring{--p:0;width:70px;height:70px;border-radius:50%;background:conic-gradient(var(--ink) calc(var(--p)*1%),var(--panel) 0);display:grid;place-items:center;flex:none}
+.ring span{width:56px;height:56px;border-radius:50%;background:var(--card);display:grid;place-items:center;font:600 16px "Barlow Condensed",sans-serif}
+.mm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;font-size:12px;color:var(--mute)}.mm .bar{display:block;height:5px}
+.emo{width:44px;height:44px;border-radius:50%;padding:0;font-size:22px;background:color-mix(in srgb,var(--c) 18%,transparent);border:2px solid var(--c)}
+.emogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0}.emogrid button{font-size:22px;padding:0}
 @media (prefers-reduced-motion:no-preference){.plate.big{animation:pop .5s ease-out}@keyframes pop{from{transform:scale(.7) rotate(-40deg)}}}
 </style>
 </head>
 <body>
 <main id="sc"><div class="app" id="app"><p class="sub">Lädt …</p></div></main>
 <nav class="tabs" id="tabs">
-<button data-tab="heute">Heute</button><button data-tab="essen">Essen</button><button data-tab="kalender">Kalender</button><button data-tab="stats">Auswertung</button><button data-tab="plan">Plan</button>
+<button data-tab="heute">Heute</button><button data-tab="essen">Essen</button><button data-tab="stats">Auswertung</button>
 </nav>
 <script src="vendor/supabase-2.119.0.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
