@@ -423,10 +423,10 @@ function viewAccount() {
   if (!sb) return h + `<p class="sub">Sync nicht verfügbar (Bibliothek nicht geladen). Prüfe die Internetverbindung und öffne die App neu.</p>`;
   if (session) {
     h += `<p class="sub">Angemeldet als <b>${esc(session.user.email)}</b>. ${S.lastSync ? 'Zuletzt synchronisiert: ' + new Date(S.lastSync).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) + '.' : ''}${S.outbox.length ? ' ' + S.outbox.length + ' Änderung(en) warten.' : ''}</p><div class="btns"><button data-act="syncNow">Jetzt synchronisieren</button><button data-act="logout">${ui.del === 'logout' ? 'Wirklich abmelden?' : 'Abmelden'}</button></div>`;
-  } else if (ui.otpEmail) {
-    h += `<p class="sub">Code an <b>${esc(ui.otpEmail)}</b> gesendet. Schau in dein Postfach (auch Spam).</p><form class="form two" data-form="otp"><input name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="Code aus der E-Mail" required aria-label="Code"><button type="submit" ${ui.authBusy ? 'disabled' : ''}>Anmelden</button></form><p><button class="ghost" data-act="otpBack">Andere E-Mail</button></p>`;
   } else {
-    h += `<p class="sub">Melde dich mit deiner E-Mail an. Du bekommst einen Code, keinen Link. Danach werden Trainings und Essen automatisch in deiner Supabase-Datenbank gesichert.</p><form class="form two" data-form="email"><input name="email" type="email" autocomplete="email" placeholder="deine@mail.de" required aria-label="E-Mail"><button type="submit" ${ui.authBusy ? 'disabled' : ''}>Code senden</button></form>`;
+    h += `<p class="sub">Melde dich mit E-Mail und Passwort an. Danach werden Trainings und Essen automatisch in deiner Supabase-Datenbank gesichert. Beim ersten Mal auf „Registrieren“ tippen.</p>
+    <form class="form" data-form="login"><input name="email" type="email" autocomplete="username" placeholder="deine@mail.de" required aria-label="E-Mail" value="${esc(ui.loginEmail || '')}"><input name="pw" type="password" value="${esc(ui.loginPw || '')}" autocomplete="current-password" placeholder="Passwort (mind. 6 Zeichen)" minlength="6" required aria-label="Passwort">
+    <div class="btns" style="margin-top:0"><button type="submit" value="signup" ${ui.authBusy ? 'disabled' : ''}>Registrieren</button><button type="submit" value="login" class="pri sm" ${ui.authBusy ? 'disabled' : ''}>Anmelden</button></div></form>`;
   }
   if (ui.authMsg) h += `<p class="sub">${esc(ui.authMsg)}</p>`;
   return h;
@@ -536,7 +536,6 @@ document.addEventListener('click', async ev => {
     }
     case 'delFood': if (ui.del === b.dataset.id) { S.food = S.food.filter(f => f.id !== b.dataset.id); queue({ t: 'delF', id: b.dataset.id }); ui.del = null; persist(); } else ui.del = b.dataset.id; break;
     // Konto
-    case 'otpBack': ui.otpEmail = ''; ui.authMsg = ''; break;
     case 'syncNow': await syncNow(true); break;
     case 'logout': if (ui.del === 'logout') { ui.del = null; await sb.auth.signOut(); S.syncedFor = null; persist(); ui.authMsg = 'Abgemeldet. Deine Daten bleiben auf diesem Handy.'; } else ui.del = 'logout'; break;
   }
@@ -581,16 +580,15 @@ document.addEventListener('submit', async ev => {
   } else if (kind === 'manual') {
     const u = val('u') === 'g' ? 'g' : 'portion';
     ui.pick = { name: val('n'), brand: '', unit: u, qty: u === 'g' ? 100 : 1, base: { kcal: num(fd.get('kcal')), p: num(fd.get('p')), c: num(fd.get('c')), f: num(fd.get('f')) } }; ui.manual = false;
-  } else if (kind === 'email') {
-    const email = val('email'); ui.authBusy = true; ui.authMsg = ''; rerender();
-    const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
-    ui.authBusy = false; if (error) ui.authMsg = 'Senden fehlgeschlagen: ' + error.message; else { ui.otpEmail = email; ui.authMsg = ''; }
-  } else if (kind === 'otp') {
-    ui.authBusy = true; rerender();
-    const { data, error } = await sb.auth.verifyOtp({ email: ui.otpEmail, token: val('code').replace(/\s/g, ''), type: 'email' });
+  } else if (kind === 'login') {
+    const mode = ev.submitter && ev.submitter.value === 'signup' ? 'signup' : 'login', email = val('email'), password = String(fd.get('pw') || '');
+    ui.loginEmail = email; ui.loginPw = password;
+    ui.authBusy = true; ui.authMsg = ''; rerender();
+    const { data, error } = mode === 'signup' ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
     ui.authBusy = false;
-    if (error) ui.authMsg = 'Code ungültig oder abgelaufen: ' + error.message;
-    else { session = data.session; ui.otpEmail = ''; ui.authMsg = 'Angemeldet. Deine Daten werden jetzt hochgeladen.'; rerender(); await syncNow(true); }
+    if (error) ui.authMsg = (mode === 'signup' ? 'Registrierung fehlgeschlagen: ' : 'Anmeldung fehlgeschlagen: ') + (/invalid login/i.test(error.message) ? 'E-Mail oder Passwort falsch.' : error.message);
+    else if (!data.session) ui.authMsg = 'Konto angelegt, aber Supabase verlangt noch eine E-Mail-Bestätigung. Schalte unter Authentication → Sign In / Providers → Email „Confirm email“ aus und tippe dann auf „Anmelden“.';
+    else { session = data.session; ui.loginPw = ''; ui.authMsg = 'Angemeldet. Deine Daten werden jetzt hochgeladen.'; rerender(); await syncNow(true); }
   }
   rerender();
 });
