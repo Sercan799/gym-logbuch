@@ -214,30 +214,44 @@ function streak() {
   return n;
 }
 // Wochenvorschau: erledigt / geplant (Rotation + Ruhetag-Regel) / Ruhetag
-function weekPlan() {
-  const today = new Date(), todayK = ymd(today), mon = mondayOf(today), byDay = {};
+function weekPlan(off = 0) {
+  const today = new Date(), todayK = ymd(today), mon = addDays(mondayOf(today), 7 * off), endK = ymd(addDays(mon, 6)), byDay = {};
   S.sessions.forEach(s => (byDay[s.date] = byDay[s.date] || []).push(s));
-  const trained = k => !!byDay[k]; let pos = nextPos(); const days = [];
+  // Vorschau ab heute bis zum Ende der gewählten Woche (Rotation + Ruhetag-Regel)
+  const proj = {}, planned = new Set(), len = S.plan.order.length;
+  if (endK >= todayK) {
+    let pos = nextPos();
+    for (let d = new Date(today.getFullYear(), today.getMonth(), today.getDate()); ymd(d) <= endK; d = addDays(d, 1)) {
+      const k = ymd(d); if (byDay[k]) continue; if (pos < 0) continue;
+      const p1 = ymd(addDays(d, -1)), p2 = ymd(addDays(d, -2));
+      const t1 = !!byDay[p1] || planned.has(p1), t2 = !!byDay[p2] || planned.has(p2);
+      if (t1 && t2 && !(k === todayK && ui.force)) continue;
+      proj[k] = S.plan.order[pos]; planned.add(k); pos = (pos + 1) % len;
+    }
+  }
+  const days = [];
   for (let i = 0; i < 7; i++) {
-    const d = addDays(mon, i), k = ymd(d), past = k < todayK;
-    if (byDay[k]) { days.push({ d, k, kind: 'done', t: byDay[k][0].type, n: byDay[k].length }); continue; }
-    if (past || pos < 0) { days.push({ d, k, kind: 'rest' }); continue; }
-    const p1 = ymd(addDays(d, -1)), p2 = ymd(addDays(d, -2));
-    const t1 = trained(p1) || days.some(x => x.k === p1 && x.kind === 'plan'), t2 = trained(p2) || days.some(x => x.k === p2 && x.kind === 'plan');
-    if (t1 && t2 && !(k === todayK && ui.force)) days.push({ d, k, kind: 'rest' });
-    else { days.push({ d, k, kind: 'plan', t: S.plan.order[pos] }); pos = (pos + 1) % S.plan.order.length; }
+    const d = addDays(mon, i), k = ymd(d);
+    if (byDay[k]) days.push({ d, k, kind: 'done', t: byDay[k][0].type, n: byDay[k].length });
+    else if (proj[k]) days.push({ d, k, kind: 'plan', t: proj[k] });
+    else days.push({ d, k, kind: 'rest' });
   }
   return days;
 }
-function plannedFor(k) { const d = weekPlan().find(x => x.k === k); return d && d.kind === 'plan' ? d.t : null; }
+function plannedFor(k) {
+  const off = Math.round((mondayOf(parseYmd(k)) - mondayOf(new Date())) / (7 * 864e5));
+  const d = weekPlan(off).find(x => x.k === k); return d && d.kind === 'plan' ? d.t : null;
+}
 
 function viewHeute() {
   if (S.active) return viewTrain();
   const now = new Date(), todayK = ymd(now), pos = nextPos(), t = pos >= 0 ? S.plan.order[pos] : types()[0], done = S.sessions.filter(s => s.date === todayK);
-  let h = `<div class="top"><span>${WD[now.getDay()]}, ${now.getDate()}. ${MON[now.getMonth()]}</span><button class="gear" data-act="goPlan" aria-label="Einstellungen und Plan">⚙︎</button></div><h1 style="font-size:36px">Diese Woche</h1>`;
-  const wp = weekPlan(), WDS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-  h += `<div class="week" role="list">${wp.map((x, i) => `<button class="wd ${x.k === todayK ? 'today' : ''}" data-act="openDay" data-k="${x.k}" aria-label="${WD[x.d.getDay()]} ${x.d.getDate()}.: ${x.kind === 'done' ? 'erledigt ' + esc(tName(x.t)) : x.kind === 'plan' ? 'geplant ' + esc(tName(x.t)) : 'Ruhetag'}"><span class="wl">${WDS[i]}</span><span class="pl ${x.kind}" style="${x.t ? cv(x.t) : ''}">${x.kind === 'rest' ? '' : esc(tEmoji(x.t))}${x.n > 1 ? `<i class="cnt">${x.n}</i>` : ''}</span></button>`).join('')}</div>
-  <p class="sub" style="margin:2px 0 0;font-size:12px">Volle Scheibe = erledigt · Rand = geplant · antippen öffnet den Kalender</p>`;
+  let h = `<div class="top"><span>${WD[now.getDay()]}, ${now.getDate()}. ${MON[now.getMonth()]}</span><button class="gear" data-act="goPlan" aria-label="Einstellungen und Plan">⚙︎</button></div>`;
+  const off = ui.weekOff || 0, wp = weekPlan(off), WDS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  const m0 = wp[0].d, m6 = wp[6].d, wTitle = off === 0 ? 'Diese Woche' : off === -1 ? 'Letzte Woche' : off === 1 ? 'Nächste Woche' : off > 0 ? 'In ' + off + ' Wochen' : 'Vor ' + (-off) + ' Wochen';
+  h += `<div class="whead"><button class="wnav" data-act="wk" data-d="-1" aria-label="Vorige Woche">‹</button><div><h1 style="font-size:32px;margin:0">${wTitle}</h1><span class="sub">KW ${isoWeek(m0)} · ${m0.getDate()}. ${MON[m0.getMonth()].slice(0, 3)} – ${m6.getDate()}. ${MON[m6.getMonth()].slice(0, 3)}</span></div><button class="wnav" data-act="wk" data-d="1" aria-label="Nächste Woche">›</button></div>
+  <div class="week" id="week" role="list">${wp.map((x, i) => `<button class="wd ${x.k === todayK ? 'today' : ''}" data-act="openDay" data-k="${x.k}" aria-label="${WD[x.d.getDay()]} ${x.d.getDate()}.: ${x.kind === 'done' ? 'erledigt ' + esc(tName(x.t)) : x.kind === 'plan' ? 'geplant ' + esc(tName(x.t)) : 'Ruhetag'}"><span class="wl">${WDS[i]}</span><span class="pl ${x.kind}" style="${x.t ? cv(x.t) : ''}">${x.kind === 'rest' ? '' : esc(tEmoji(x.t))}${x.n > 1 ? `<i class="cnt">${x.n}</i>` : ''}</span></button>`).join('')}</div>
+  <p class="sub" style="margin:2px 0 0;font-size:12px">${off !== 0 ? `<button class="ghost" data-act="wk0" style="min-height:0;padding:0">Zurück zu heute</button> · ` : ''}Wischen für andere Wochen · antippen öffnet den Kalender</p>`;
   if (!t) return h + '<div class="banner">Noch kein Training angelegt. Tippe oben rechts auf ⚙︎.</div>';
 
   // Trainingskarte
@@ -277,7 +291,8 @@ function viewHeute() {
 function swapPanel(ei) {
   const A = S.active, used = new Set(A.entries.map(e => e.exId)), cur = A.entries[ei];
   const list = Object.values(S.catalog).filter(c => !used.has(c.id)).sort((a, b) => (a.group || '').localeCompare(b.group || '') || a.name.localeCompare(b.name));
-  let g0 = null, h = `<div class="modal"><b>${esc(exName(cur.exId))} tauschen – nur für dieses Training</b><div class="pick" style="margin-top:6px">`;
+  const perm = !!ui.swapPerm;
+  let g0 = null, h = `<div class="modal"><b>${esc(exName(cur.exId))} tauschen</b><div class="seg" role="group" aria-label="Gültigkeit"><button class="${perm ? '' : 'on'}" data-act="swapMode" data-m="once" aria-pressed="${!perm}">Nur heute</button><button class="${perm ? 'on' : ''}" data-act="swapMode" data-m="perm" aria-pressed="${perm}">Dauerhaft im Plan</button></div><p class="sub" style="margin:6px 0 0">${perm ? 'Ersetzt die Übung ab jetzt im Plan, an derselben Stelle und mit derselben Satzzahl. Die alte Übung bleibt im Katalog.' : 'Gilt nur für dieses Training, der Plan bleibt unverändert.'}</p><div class="pick" style="margin-top:6px">`;
   list.forEach(c => { if (c.group !== g0) { h += `<div class="grp">${esc(c.group || 'Ohne Gruppe')}</div>`; g0 = c.group; } h += `<button data-act="doSwap" data-e="${ei}" data-id="${esc(c.id)}"><span>${esc(c.name)}</span><small>${c.db ? 'Kurzhantel' : c.bw ? 'Körpergewicht' : ''}</small></button>`; });
   if (!list.length) h += '<p class="sub">Keine weiteren Übungen im Katalog.</p>';
   h += `</div><form class="form" data-form="swapNew" data-e="${ei}"><label class="sub" for="swNew">Oder neue Übung</label><div class="two"><input id="swNew" name="n" placeholder="z. B. Butterfly" required><button type="submit">Tauschen</button></div></form><div class="btns"><button data-act="cancelSwap">Abbrechen</button></div></div>`;
@@ -479,11 +494,21 @@ function render() {
   $('#app').innerHTML = live + v + `<p class="sync" id="sync">${esc(syncTxt)}</p>`;
   const hl = tab === 'kalender' || tab === 'plan' ? 'heute' : tab;
   document.querySelectorAll('#tabs button').forEach(b => { if (b.dataset.tab === hl) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (ui.wkAnim) { const w = $('#week'); if (w) { w.classList.add(ui.wkAnim > 0 ? 'inR' : 'inL'); } ui.wkAnim = 0; }
   clearInterval(tmI); if (S.active) tmI = setInterval(() => { if (!S.active) return; const c = clock((Date.now() - S.active.start) / 1000); ['#tm', '#tm2'].forEach(id => { const e = $(id); if (e) e.textContent = c; }); }, 1000);
 }
 function rerender() { const y = sc().scrollTop; render(); scrollTop(y); }
-function go(t) { tab = t; Object.assign(ui, { addEx: null, del: null, imp: false, msg: '', editEx: null, swap: null, newType: false, emoji: null, showEx: false, pickOther: false, editType: null }); history.replaceState(null, '', '#' + t); render(); scrollTop(0); }
+function go(t) { tab = t; Object.assign(ui, { addEx: null, del: null, imp: false, msg: '', editEx: null, swap: null, newType: false, emoji: null, showEx: false, pickOther: false, editType: null, weekOff: 0 }); history.replaceState(null, '', '#' + t); render(); scrollTop(0); }
 
+function doSwap(e, newId) {
+  const planId = e.swappedFrom || e.exId;
+  if (ui.swapPerm) {
+    // im Plan ersetzen (gleiche Stelle, gleiche Satzzahl)
+    W(S.active.type).groups.forEach(g => g.ex.forEach(x => { if (x.id === planId) x.id = newId; }));
+    delete e.swappedFrom; touchState();
+  } else e.swappedFrom = planId;
+  e.exId = newId; e.name = exName(newId); e.sets = buildSets(newId, e.sets.length); ui.swap = null; ui.swapPerm = false; persist();
+}
 function buildSets(exId, n) {
   const c = cat(exId) || {}, l = lastSets(exId);
   return Array.from({ length: n }, (_, i) => { const p = l ? (l[i] || l[l.length - 1]) : null; return { w: p ? p.w : (c.bw ? 0 : c.db ? 10 : 20), r: p ? p.r : 10, bw: !!c.bw, db: !!c.db, done: false }; });
@@ -510,6 +535,7 @@ function downloadBackup() {
 document.addEventListener('click', async ev => {
   const tb = ev.target.closest('#tabs button'); if (tb) return go(tb.dataset.tab);
   const b = ev.target.closest('[data-act]'); if (!b || b.tagName === 'INPUT') return;
+  if (b.dataset.act === 'openDay' && Date.now() - swiped < 400) return;
   const a = b.dataset.act, A = S.active, ei = +b.dataset.e, si = +b.dataset.s, t = b.dataset.t;
   if (!['delS', 'delEx', 'discard', 'doImp', 'delFood', 'delType', 'logout'].includes(a)) ui.del = null;
   switch (a) {
@@ -519,6 +545,9 @@ document.addEventListener('click', async ev => {
     case 'goHeute': go('heute'); return;
     case 'openDay': { const d = parseYmd(b.dataset.k); go('kalender'); ui.calMonth = [d.getFullYear(), d.getMonth()]; ui.selDay = b.dataset.k; render(); return; }
     case 'showEx': ui.showEx = true; break;
+    case 'wk': ui.weekOff = (ui.weekOff || 0) + (+b.dataset.d); ui.wkAnim = +b.dataset.d; break;
+    case 'wk0': ui.wkAnim = (ui.weekOff || 0) > 0 ? -1 : 1; ui.weekOff = 0; break;
+    case 'swapMode': ui.swapPerm = b.dataset.m === 'perm'; break;
     case 'emoji': ui.emoji = ui.emoji === t ? null : t; break;
     case 'setEmoji': W(t).emoji = b.dataset.e; ui.emoji = null; touchState(); persist(); break;
     case 'other': ui.pickOther = !ui.pickOther; break;
@@ -529,9 +558,9 @@ document.addEventListener('click', async ev => {
     case 'done': { const s = A.entries[ei].sets[si]; s.done = !s.done; persist(); break; }
     case 'bw': case 'db': { const e = A.entries[ei], on = !e.sets.some(s => s[a]), other = a === 'bw' ? 'db' : 'bw'; e.sets.forEach(s => { s[a] = on; if (on) s[other] = false; if (a === 'bw' && on) s.w = 0; }); setFlag(e.exId, a, on); persist(); break; }
     case 'addSet': { const e = A.entries[ei], l = e.sets[e.sets.length - 1] || { w: 0, r: 10 }; e.sets.push({ w: l.w, r: l.r, bw: !!l.bw, db: !!l.db, done: false }); persist(); break; }
-    case 'swap': ui.swap = ui.swap === ei ? null : ei; break;
-    case 'cancelSwap': ui.swap = null; break;
-    case 'doSwap': { const e = A.entries[ei]; e.swappedFrom = e.swappedFrom || e.exId; e.exId = b.dataset.id; e.name = exName(e.exId); e.sets = buildSets(e.exId, e.sets.length); ui.swap = null; persist(); break; }
+    case 'swap': ui.swap = ui.swap === ei ? null : ei; ui.swapPerm = false; break;
+    case 'cancelSwap': ui.swap = null; ui.swapPerm = false; break;
+    case 'doSwap': doSwap(A.entries[ei], b.dataset.id); break;
     case 'addEx': ui.addEx = t; break;
     case 'cancelAdd': ui.addEx = null; break;
     case 'end': ui.confirmEnd = true; break;
@@ -592,7 +621,7 @@ document.addEventListener('submit', async ev => {
     const c = cat(f.dataset.id); c.name = val('n') || c.name; c.group = val('g'); c.bw = !!fd.get('bw'); c.db = !!fd.get('db') && !c.bw; ui.editEx = null; touchState(); persist();
   } else if (kind === 'swapNew') {
     const name = val('n'); if (!name) return; const e = S.active.entries[+f.dataset.e], id = uid();
-    S.catalog[id] = { id, name, group: e.group || '', bw: false, db: false }; e.swappedFrom = e.swappedFrom || e.exId; e.exId = id; e.name = name; e.sets = buildSets(id, e.sets.length); ui.swap = null; touchState(); persist();
+    S.catalog[id] = { id, name, group: e.group || '', bw: false, db: false }; touchState(); doSwap(e, id);
   } else if (kind === 'newType') {
     const name = val('n'); if (!name) return; const k = 'c' + uid();
     S.plan.w[k] = { name, emoji: val('em') || '⭐', color: val('c') || '#2e9e5b', inRot: !!fd.get('rot'), groups: [] }; rebuildOrder(); ui.newType = false; ui.editType = k; ui.addEx = k; touchState(); persist();
@@ -620,6 +649,13 @@ document.addEventListener('submit', async ev => {
   }
   rerender();
 });
+let sw0 = null;
+document.addEventListener('touchstart', ev => { const w = ev.target.closest('#week'); sw0 = w && ev.touches.length === 1 ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null; }, { passive: true });
+document.addEventListener('touchend', ev => {
+  if (!sw0) return; const t = ev.changedTouches[0], dx = t.clientX - sw0.x, dy = t.clientY - sw0.y; sw0 = null;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) { const d = dx < 0 ? 1 : -1; ui.weekOff = (ui.weekOff || 0) + d; ui.wkAnim = d; swiped = Date.now(); rerender(); }
+}, { passive: true });
+let swiped = 0;
 addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS.includes(t) && t !== tab) { tab = t; render(); } });
 
 async function boot() {
